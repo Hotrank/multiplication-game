@@ -2,11 +2,13 @@
 let currentRound = 0;
 let score = 0;
 let timer = null;
-let timeLeft = 10;
+let timeLimit = 10;
+let timeLeft = timeLimit;
 let currentQuestion = null;
 let correctAnswer = null;
 let missedQuestions = [];
 let selectedDifficulty = null;
+let unusedWordProblems = [];
 
 // DOM elements
 const startScreen = document.getElementById('start-screen');
@@ -23,6 +25,7 @@ const finalScoreEl = document.getElementById('final-score');
 const scoreMessageEl = document.getElementById('score-message');
 const missedQuestionsContainer = document.getElementById('missed-questions-container');
 const difficultyDescription = document.getElementById('difficulty-description');
+const timerInput = document.getElementById('timer-input');
 const difficultyButtons = document.querySelectorAll('.btn-difficulty');
 
 // Initialize game
@@ -48,9 +51,9 @@ difficultyButtons.forEach(btn => {
         
         // Update description
         const descriptions = {
-            easy: 'Easy: Both numbers are 1-5 (e.g., 3 × 4)',
-            medium: 'Medium: One number is 1-5, one is 6-9 (e.g., 3 × 7)',
-            hard: 'Hard: Both numbers are 6-9 (e.g., 7 × 8)'
+            easy: 'Easy: Multiplication only, numbers 1-12 (e.g., 7 × 12)',
+            medium: 'Medium: Multiplication and division, numbers 1-12 (e.g., 84 ÷ 7)',
+            hard: 'Hard: Word problems that need multiplying or dividing'
         };
         difficultyDescription.textContent = descriptions[selectedDifficulty];
     });
@@ -67,6 +70,10 @@ function startGame() {
     }
     
     // Start the game with selected difficulty
+    unusedWordProblems = [...wordProblems];
+    shuffleArray(unusedWordProblems);
+    timeLimit = Math.min(120, Math.max(3, parseInt(timerInput.value, 10) || 10));
+    timerInput.value = timeLimit;
     currentRound = 0;
     score = 0;
     missedQuestions = [];
@@ -98,44 +105,66 @@ function nextRound() {
     startTimer();
 }
 
+const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+// Word problem templates. type 'mul': answer = a * b. type 'div': a = b * answer (a is the total).
+const wordProblems = [
+    { type: 'mul', text: (a, b) => `A box holds ${a} cookies. How many cookies are in ${b} boxes?` },
+    { type: 'mul', text: (a, b) => `Each bus carries ${a} students. How many students can ${b} buses carry?` },
+    { type: 'mul', text: (a, b) => `Maya reads ${a} pages every day. How many pages does she read in ${b} days?` },
+    { type: 'mul', text: (a, b) => `A garden has ${a} rows with ${b} flowers in each row. How many flowers are there?` },
+    { type: 'mul', text: (a, b) => `A pack has ${a} pencils. How many pencils are in ${b} packs?` },
+    { type: 'mul', text: (a, b) => `Tom saves $${a} each week. How much does he save in ${b} weeks?` },
+    { type: 'div', text: (t, n) => `${t} candies are shared equally among ${n} friends. How many candies does each friend get?` },
+    { type: 'div', text: (t, n) => `${t} books are put on shelves with ${n} books on each shelf. How many shelves are needed?` },
+    { type: 'div', text: (t, n) => `A teacher splits ${t} students into teams of ${n}. How many teams are there?` },
+    { type: 'div', text: (t, n) => `${t} apples are packed equally into ${n} baskets. How many apples are in each basket?` },
+    { type: 'div', text: (t, n) => `A baker puts ${t} muffins into trays of ${n}. How many trays does the baker fill?` },
+    { type: 'mul', text: (a, b) => `A train has ${a} cars with ${b} seats in each car. How many seats are on the train?` },
+    { type: 'mul', text: (a, b) => `A farmer collects ${a} eggs from each henhouse. How many eggs come from ${b} henhouses?` },
+    { type: 'mul', text: (a, b) => `A sticker sheet has ${a} stickers. How many stickers are on ${b} sheets?` },
+    { type: 'mul', text: (a, b) => `A swimming pool lane is ${a} meters long. How far does Lily swim if she does ${b} lengths?` },
+    { type: 'mul', text: (a, b) => `A theater has ${a} rows of ${b} seats. How many people can sit in the theater?` },
+    { type: 'mul', text: (a, b) => `One ticket to the zoo costs $${a}. How much do ${b} tickets cost?` },
+    { type: 'div', text: (t, n) => `${t} stickers are shared equally by ${n} kids. How many stickers does each kid get?` },
+    { type: 'div', text: (t, n) => `A van carries ${t} players to a tournament, ${n} players per car. How many cars are needed?` },
+    { type: 'div', text: (t, n) => `A ribbon ${t} cm long is cut into pieces of ${n} cm each. How many pieces are there?` },
+    { type: 'div', text: (t, n) => `${t} marbles are put equally into ${n} bags. How many marbles are in each bag?` },
+    { type: 'div', text: (t, n) => `Ben has $${t} to spend on toys that cost $${n} each. How many toys can he buy?` },
+    { type: 'div', text: (t, n) => `A pizza party has ${t} slices for ${n} guests, shared equally. How many slices does each guest get?` },
+    { type: 'div', text: (t, n) => `Sam walks ${t} laps in ${n} days, the same number each day. How many laps does he walk per day?` }
+];
+
 function generateQuestion() {
-    let num1, num2;
-    
-    // Generate numbers based on difficulty level
-    switch(selectedDifficulty) {
-        case 'easy':
-            // Both numbers <= 5 (1-5)
-            num1 = Math.floor(Math.random() * 5) + 1;
-            num2 = Math.floor(Math.random() * 5) + 1;
-            break;
-        case 'medium':
-            // One number > 5 (6-9), one number <= 5 (1-5)
-            if (Math.random() < 0.5) {
-                num1 = Math.floor(Math.random() * 5) + 1; // 1-5
-                num2 = Math.floor(Math.random() * 4) + 6; // 6-9
-            } else {
-                num1 = Math.floor(Math.random() * 4) + 6; // 6-9
-                num2 = Math.floor(Math.random() * 5) + 1; // 1-5
-            }
-            break;
-        case 'hard':
-            // Both numbers > 5 (6-9)
-            num1 = Math.floor(Math.random() * 4) + 6;
-            num2 = Math.floor(Math.random() * 4) + 6;
-            break;
-        default:
-            // Fallback to easy if no difficulty selected
-            num1 = Math.floor(Math.random() * 5) + 1;
-            num2 = Math.floor(Math.random() * 5) + 1;
+    const a = randInt(1, 12);
+    const b = randInt(1, 12);
+    let text, answer;
+    let isWord = false;
+
+    if (selectedDifficulty === 'hard') {
+        const tpl = unusedWordProblems.pop(); // each scenario appears at most once per game
+        isWord = true;
+        if (tpl.type === 'mul') {
+            text = tpl.text(a, b);
+            answer = a * b;
+        } else {
+            text = tpl.text(a * b, a);
+            answer = b;
+        }
+    } else if (selectedDifficulty === 'medium' && Math.random() < 0.5) {
+        text = `${a * b} ÷ ${a} = ?`;
+        answer = b;
+    } else {
+        text = `${a} × ${b} = ?`;
+        answer = a * b;
     }
-    
-    correctAnswer = num1 * num2;
-    currentQuestion = { num1, num2 };
 
-    // Display question
-    questionText.textContent = `${num1} × ${num2} = ?`;
+    correctAnswer = answer;
+    currentQuestion = { text, answer };
 
-    // Generate answer choices
+    questionText.textContent = text;
+    questionText.classList.toggle('word-problem', isWord);
+
     generateAnswerChoices();
 }
 
@@ -147,8 +176,8 @@ function generateAnswerChoices() {
     const wrongAnswers = new Set();
     while (wrongAnswers.size < 3) {
         // Generate wrong answers that are somewhat close to the correct answer
-        const wrongAnswer = correctAnswer + Math.floor(Math.random() * 20) - 10;
-        if (wrongAnswer !== correctAnswer && wrongAnswer > 0 && wrongAnswer <= 81) {
+        const wrongAnswer = correctAnswer + randInt(-10, 10);
+        if (wrongAnswer !== correctAnswer && wrongAnswer > 0) {
             wrongAnswers.add(wrongAnswer);
         }
     }
@@ -183,7 +212,7 @@ function handleAnswer(selectedAnswer, buttonElement) {
 
     // Clear timer
     clearInterval(timer);
-    timeLeft = 10;
+    timeLeft = timeLimit;
 
     // Check if answer is correct
     if (selectedAnswer === correctAnswer) {
@@ -193,8 +222,7 @@ function handleAnswer(selectedAnswer, buttonElement) {
     } else {
         // Track missed question
         missedQuestions.push({
-            num1: currentQuestion.num1,
-            num2: currentQuestion.num2,
+            text: currentQuestion.text,
             correctAnswer: correctAnswer,
             selectedAnswer: selectedAnswer
         });
@@ -214,7 +242,7 @@ function handleAnswer(selectedAnswer, buttonElement) {
 }
 
 function startTimer() {
-    timeLeft = 10;
+    timeLeft = timeLimit;
     timeLeftEl.textContent = timeLeft;
     timeLeftEl.parentElement.classList.remove('warning');
 
@@ -237,8 +265,7 @@ function startTimer() {
 function handleTimeUp() {
     // Track missed question (timeout counts as incorrect)
     missedQuestions.push({
-        num1: currentQuestion.num1,
-        num2: currentQuestion.num2,
+        text: currentQuestion.text,
         correctAnswer: correctAnswer,
         selectedAnswer: null // null indicates timeout
     });
@@ -308,7 +335,9 @@ function displayMissedQuestions() {
         
         const questionText = document.createElement('div');
         questionText.className = 'missed-question-text';
-        questionText.textContent = `${q.num1} × ${q.num2} = ${q.correctAnswer}`;
+        questionText.textContent = q.text.endsWith(' = ?')
+            ? q.text.replace('?', q.correctAnswer)
+            : `${q.text} (Answer: ${q.correctAnswer})`;
         
         const answerInfo = document.createElement('div');
         answerInfo.className = 'missed-question-answer';

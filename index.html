@@ -10,7 +10,7 @@
     <div class="container">
         <div id="start-screen" class="screen active">
             <h1>Multiplication Flashcard Game</h1>
-            <p>Test your multiplication skills! Answer 10 questions in 10 seconds each.</p>
+            <p>Test your multiplication skills! Answer 10 questions before the timer runs out.</p>
             <div class="difficulty-selection">
                 <h2>Choose Difficulty Level:</h2>
                 <div class="difficulty-buttons">
@@ -19,6 +19,10 @@
                     <button class="btn btn-difficulty" data-difficulty="hard">Hard</button>
                 </div>
                 <p class="difficulty-description" id="difficulty-description">Select a difficulty level to begin</p>
+            </div>
+            <div class="timer-setting">
+                <label for="timer-input">Seconds per question:</label>
+                <input type="number" id="timer-input" min="3" max="120" value="10">
             </div>
             <button id="start-btn" class="btn btn-primary" disabled>Start Game</button>
         </div>
