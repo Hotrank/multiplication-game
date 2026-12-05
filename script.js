@@ -53,7 +53,8 @@ difficultyButtons.forEach(btn => {
         const descriptions = {
             easy: 'Easy: Multiplication only, numbers 1-12 (e.g., 7 × 12)',
             medium: 'Medium: Multiplication and division, numbers 1-12 (e.g., 84 ÷ 7)',
-            hard: 'Hard: Word problems that need multiplying or dividing'
+            hard: 'Hard: Word problems that need multiplying or dividing',
+            expert: 'Expert: Word problems that need two steps (any of + − × ÷)'
         };
         difficultyDescription.textContent = descriptions[selectedDifficulty];
     });
@@ -70,7 +71,7 @@ function startGame() {
     }
     
     // Start the game with selected difficulty
-    unusedWordProblems = [...wordProblems];
+    unusedWordProblems = [...(selectedDifficulty === 'expert' ? expertProblems : wordProblems)];
     shuffleArray(unusedWordProblems);
     timeLimit = Math.min(120, Math.max(3, parseInt(timerInput.value, 10) || 10));
     timerInput.value = timeLimit;
@@ -135,6 +136,38 @@ const wordProblems = [
     { type: 'div', text: (t, n) => `Sam walks ${t} laps in ${n} days, the same number each day. How many laps does he walk per day?` }
 ];
 
+// Two-step word problems. Each returns { text, answer }; all results are positive whole numbers.
+const expertProblems = [
+    () => { const a = randInt(2, 12), b = randInt(2, 12), c = randInt(2, a * b - 1);
+        return { text: `A baker makes ${a} trays of ${b} cookies. She sells ${c} cookies. How many cookies are left?`, answer: a * b - c }; },
+    () => { const a = randInt(2, 12), b = randInt(2, 12), c = randInt(2, 12);
+        return { text: `Jo buys ${a} packs of ${b} pencils and finds ${c} loose pencils. How many pencils does Jo have?`, answer: a * b + c }; },
+    () => { const c = randInt(2, 12), d = randInt(3, 12), e = randInt(2, d - 1);
+        return { text: `${c * d} stickers are shared equally among ${c} kids. Then each kid gives ${e} stickers to a friend. How many stickers does each kid have left?`, answer: d - e }; },
+    () => { const a = randInt(2, 12), b = randInt(2, 12), c = randInt(2, 12);
+        return { text: `A class has ${a} boys and ${b} girls. Each student needs ${c} markers. How many markers are needed?`, answer: (a + b) * c }; },
+    () => { const a = randInt(2, 12), b = randInt(1, a - 1), c = randInt(2, 12);
+        return { text: `A shop has ${a} boxes of toys and sells ${b} of them. Each box holds ${c} toys. How many toys are left in the shop?`, answer: (a - b) * c }; },
+    () => { const x = randInt(2, 12), k = randInt(2, 12), n = randInt(2, 12);
+        return { text: `${n} buses each carry ${x * k} students. The students are split into groups of ${x}. How many groups are there?`, answer: n * k }; },
+    () => { const a = randInt(2, 12), b = randInt(2, 12), extra = randInt(1, 20);
+        return { text: `Ana buys ${a} tickets that cost $${b} each. She pays with $${a * b + extra}. How much change does she get?`, answer: extra }; },
+    () => { const c = randInt(2, 12), d = randInt(2, 12), e = randInt(2, 12);
+        return { text: `${c * d} candies are shared equally among ${c} friends. Mia then gets ${e} more candies from her aunt. How many candies does Mia have?`, answer: d + e }; },
+    () => { const a = randInt(2, 12), b = randInt(2, 12), c = randInt(1, a * b - 1);
+        return { text: `Leo earns $${a} a week for ${b} weeks. He then buys a game for $${c}. How much money does he have left?`, answer: a * b - c }; },
+    () => { const a = randInt(2, 12), b = randInt(2, 12), c = randInt(2, 12), d = randInt(2, 12);
+        return { text: `At a market, ${a} apples cost $${b} each and ${c} pears cost $${d} each. How much do all the fruits cost?`, answer: a * b + c * d }; },
+    () => { const c = randInt(2, 12), d = randInt(2, 12), b = randInt(2, 12);
+        return { text: `${c * d} marbles are split equally into ${c} bags. How many marbles are in ${b} of the bags?`, answer: d * b }; },
+    () => { const a = randInt(2, 12), b = randInt(2, 12), r = randInt(2, 30);
+        return { text: `A book has ${a * b + r} pages. Kim reads ${a} pages a day for ${b} days. How many pages are left?`, answer: r }; },
+    () => { const c = randInt(2, 12), k = randInt(2, 12), a = randInt(1, c * k - 1);
+        return { text: `${a} players from the red team and ${c * k - a} players from the blue team are split into teams of ${c}. How many teams are there?`, answer: k }; },
+    () => { const a = randInt(2, 12), b = randInt(2, 12), c = randInt(2, a * b - 1);
+        return { text: `A theater has ${a} rows of ${b} seats. ${c} seats are broken. How many seats can people use?`, answer: a * b - c }; }
+];
+
 function generateQuestion() {
     const a = randInt(1, 12);
     const b = randInt(1, 12);
@@ -151,6 +184,9 @@ function generateQuestion() {
             text = tpl.text(a * b, a);
             answer = b;
         }
+    } else if (selectedDifficulty === 'expert') {
+        ({ text, answer } = unusedWordProblems.pop()());
+        isWord = true;
     } else if (selectedDifficulty === 'medium' && Math.random() < 0.5) {
         text = `${a * b} ÷ ${a} = ?`;
         answer = b;
